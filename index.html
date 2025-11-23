@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarihi Şahsiyetler Bilgi Bankası</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #e74c3c;
+            --bg-color: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        /* Kontrol Paneli (Arama ve Ekleme) */
+        .controls {
+            max-width: 1200px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .search-box {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            min-width: 250px;
+        }
+
+        .add-btn {
+            padding: 12px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .add-btn:hover {
+            background-color: #34495e;
+        }
+
+        /* Kart Izgarası */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Kart Tasarımı */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid var(--secondary-color);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+
+        .card-header {
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        .card-body {
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        .card-text {
+            line-height: 1.6;
+            font-size: 0.95rem;
+            color: #555;
+        }
+
+        .card-footer {
+            padding: 15px 20px;
+            background-color: #f8f9fa;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: right;
+            border-top: 1px solid #eee;
+        }
+
+        /* Modal (Yeni Ekleme Penceresi) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box; /* Padding taşmasını önler */
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .cancel-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .save-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+            }
+            .search-box, .add-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏛️ Tarihi Şahsiyetler Atlası</h1>
+        <p>PDF Kaynaklarından Derlenmiş Bilgi Sistemi</p>
+    </header>
+
+    <div class="controls">
+        <input type="text" id="searchInput" class="search-box" placeholder="İsimlerde ara (Örn: Atatürk, Fatih)...">
+        <button class="add-btn" onclick="openModal()">+ Yeni Kişi Ekle</button>
+    </div>
+
+    <div id="cardContainer" class="grid-container">
+        </div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">Yeni Tarihi Şahsiyet Ekle</h2>
+            <div class="form-group">
+                <label>Ad Soyad:</label>
+                <input type="text" id="newName" placeholder="Örn: Seyit Onbaşı">
+            </div>
+            <div class="form-group">
+                <label>Hakkında Bilgi:</label>
+                <textarea id="newBio" rows="4" placeholder="Kişi hakkında kısa bilgi..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Kaynak:</label>
+                <input type="text" id="newSource" placeholder="Örn: Kullanıcı Girişi">
+            </div>
+            <div class="modal-actions">
+                <button class="cancel-btn" onclick="closeModal()">İptal</button>
+                <button class="save-btn" onclick="savePerson()">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PDF'lerden Çıkarılan Veri Seti (JSON formatında)
+        const initialData = [
+            {
+                name: "Mustafa Kemal Atatürk",
+                bio: "Türkiye Cumhuriyeti'nin kurucusu ve ilk cumhurbaşkanıdır. 1919'da Samsun'a çıkarak Milli Mücadele'yi başlattı. Çanakkale'de 'Anafartalar Kahramanı' olarak tanındı. Sakarya Meydan Muharebesi'nden sonra Mareşal rütbesi aldı.",
+                source: "Tarih Dergi & 8. Sınıf PDF [cite: 531, 913, 1135]"
+            },
+            {
+                name: "Fatih Sultan Mehmet",
+                bio: "1453'te İstanbul'u fethederek Orta Çağ'ı kapatıp Yeni Çağ'ı başlattı. Gemileri karadan yürüttü ve Şahi toplarını döktürdü. Bilime ve sanata büyük önem vererek Ali Kuşçu ve Bellini gibi isimleri İstanbul'a davet etti.",
+                source: "Tarih Dergi & 8. Sınıf PDF [cite: 521, 724, 1140]"
+            },
+            {
+                name: "Alp Arslan",
+                bio: "Büyük Selçuklu hükümdarıdır. 1071 Malazgirt Savaşı'nda Bizans ordusunu yenerek Anadolu'nun kapılarını Türklere açtı. 'Eğer şehit olursam bu beyaz elbise kefenim olsun' sözüyle bilinir.",
+                source: "Tarih Dergi PDF [cite: 519, 664, 685]"
+            },
+            {
+                name: "Fahreddin Paşa",
+                bio: "Medine Müdafaası kahramanıdır. İngilizlere karşı 'Çöl Kaplanı' lakabıyla bilinir. Zor şartlarda askerlerine çekirge yemeyi tavsiye ederek direnişi sürdürmüştür. Kutsal emanetleri İstanbul'a göndermiştir.",
+                source: "Tarih Dergi PDF [cite: 529, 897, 906]"
+            },
+            {
+                name: "Mimar Sinan",
+                bio: "Osmanlı baş mimarıdır. 81 cami dahil yüzlerce eser vermiştir. 'Şehzade Camii çıraklığım, Süleymaniye kalfalığım, Selimiye ustalık eserimdir' demiştir. 48 yıl mimarbaşı olarak hizmet etmiştir.",
+                source: "8. Sınıf Etkinlik PDF [cite: 1148, 1150]"
+            },
+            {
+                name: "Gazi Osman Paşa",
+                bio: "Plevne Kahramanıdır. 1877-78 Osmanlı-Rus Savaşı'nda Plevne'yi 145 gün savunmuştur. Siper kazma yöntemini harp tarihinde ilk uygulayanlardandır.",
+                source: "Tarih Dergi PDF [cite: 527, 870, 876]"
+            },
+            {
+                name: "Piri Reis",
+                bio: "Dünya haritasını gerçeğe çok yakın çizen ünlü Türk denizcisidir. Kitab-ı Bahriye adlı eseri vardır. Amerika kıtasının varlığını Kristof Kolomb'dan önce bilenlerdendir.",
+                source: "Tarihi Şahsiyetler & 8. Sınıf PDF [cite: 347, 1172]"
+            },
+            {
+                name: "Adolf Hitler",
+                bio: "Nazi Partisi lideridir. Almanya'yı II. Dünya Savaşı'na sokmuş ve milyonlarca insanın ölümüne sebep olmuştur. Savaş sonunda intihar etmiştir.",
+                source: "Tarih Dergi PDF [cite: 4, 1104]"
+            },
+            {
+                name: "Büyük İskender",
+                bio: "Makedonya kralıdır. Asya seferine çıkarak büyük bir imparatorluk kurmuş, Doğu ve Batı kültürünü kaynaştırarak Helenistik kültürü ortaya çıkarmıştır.",
+                source: "Tarih Dergi PDF [cite: 554, 604]"
+            },
+            {
+                name: "Ali Kuşçu",
+                bio: "Ünlü Türk astronomi ve matematik bilginidir. Uluğ Bey ve Akkoyunlu saraylarında bulunmuş, Fatih Sultan Mehmet'in davetiyle İstanbul'a gelerek Ayasofya müderrisi olmuştur.",
+                source: "Tarihi Şahsiyetler PDF [cite: 29, 33]"
+            },
+            {
+                name: "Barbaros Hayreddin Paşa",
+                bio: "Osmanlı Kaptan-ı Deryasıdır. Preveze Deniz Savaşı'nı kazanarak Akdeniz'i Türk gölü haline getirmiştir. Asıl adı Hızır Reis'tir.",
+                source: "Tarihi Şahsiyetler PDF [cite: 48, 51]"
+            },
+            {
+                name: "Jül Sezar",
+                bio: "Romalı asker ve politik liderdir. 'Geldim, Gördüm, Yendim' (Veni, Vidi, Vici) sözüyle ünlüdür. Roma Cumhuriyeti'ni İmparatorluğa dönüştüren süreci başlatmıştır.",
+                source: "Tarih Dergi PDF [cite: 606, 641]"
+            }
+        ];
+
+        // Verileri tutacak ana dizi
+        let personData = [...initialData];
+
+        // Sayfa yüklendiğinde çalışacak fonksiyon
+        window.onload = function() {
+            renderCards(personData);
+        };
+
+        // Kartları Ekrana Basan Fonksiyon
+        function renderCards(data) {
+            const container = document.getElementById('cardContainer');
+            container.innerHTML = ''; // Önce temizle
+
+            data.forEach(person => {
+                // İsimlerin baş harflerini al (Avatar için)
+                const initials = person.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                
+                const cardHTML = `
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="avatar">${initials}</div>
+                            <h3 class="card-title">${person.name}</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">${person.bio}</p>
+                        </div>
+                        <div class="card-footer">
+                            Kaynak: ${person.source}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+
+        // Arama Fonksiyonu
+        document.getElementById('searchInput').addEventListener('keyup', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredData = personData.filter(person => 
+                person.name.toLowerCase().includes(searchTerm) || 
+                person.bio.toLowerCase().includes(searchTerm)
+            );
+            renderCards(filteredData);
+        });
+
+        // Modal İşlemleri
+        function openModal() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').style.display = 'none';
+            // Formu temizle
+            document.getElementById('newName').value = '';
+            document.getElementById('newBio').value = '';
+            document.getElementById('newSource').value = '';
+        }
+
+        // Yeni Kişi Kaydetme
+        function savePerson() {
+            const name = document.getElementById('newName').value;
+            const bio = document.getElementById('newBio').value;
+            const source = document.getElementById('newSource').value || "Kullanıcı Tarafından Eklendi";
+
+            if (name && bio) {
+                const newPerson = {
+                    name: name,
+                    bio: bio,
+                    source: source
+                };
+                
+                // Veriyi en başa ekle
+                personData.unshift(newPerson);
+                
+                // Ekranı güncelle
+                renderCards(personData);
+                
+                // Modalı kapat
+                closeModal();
+                alert(`${name} başarıyla listeye eklendi!`);
+            } else {
+                alert("Lütfen isim ve bilgi alanlarını doldurunuz.");
+            }
+        }
+
+        // Modal dışına tıklayınca kapatma
+        window.onclick = function(event) {
+            const modal = document.getElementById('addModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+
+</body>
+</html>
